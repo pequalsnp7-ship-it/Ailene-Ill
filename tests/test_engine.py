@@ -1,6 +1,7 @@
 import math
 import unittest
 from ailene_iv.engine import Quote, analyze_pair, RiskGate, PaperBroker
+from ailene_iv.security import valid_basic_auth
 
 class EngineTests(unittest.TestCase):
     def setUp(self):
@@ -26,5 +27,13 @@ class EngineTests(unittest.TestCase):
     def test_paper_gate_operates_by_default(self):
         g=RiskGate()
         self.assertTrue(g.approve_and_record(25,40).approved)
+    def test_basic_auth(self):
+        import base64
+        token=base64.b64encode(b"trader:strong-pass").decode()
+        self.assertTrue(valid_basic_auth("Basic "+token,"trader","strong-pass"))
+        self.assertFalse(valid_basic_auth("Basic "+token,"trader","wrong"))
+        self.assertFalse(valid_basic_auth("Basic malformed","trader","strong-pass"))
+    def test_auth_fails_closed_without_credentials(self):
+        self.assertFalse(valid_basic_auth(None,"",""))
 
 if __name__=="__main__": unittest.main()

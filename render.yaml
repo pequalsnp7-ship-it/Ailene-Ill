@@ -1,0 +1,18 @@
+services:
+  - type: web
+    name: ailene-iv-paper
+    runtime: python
+    buildCommand: pip install .
+    startCommand: python -m ailene_iv
+    healthCheckPath: /api/health
+    envVars:
+      - key: AILENE_HOST
+        value: 0.0.0.0
+      - key: AILENE_MODE
+        value: NORMAL
+      - key: AILENE_KILL_SWITCH
+        value: "false"
+      - key: AILENE_AUTH_USERNAME
+        sync: false
+      - key: AILENE_AUTH_PASSWORD
+        sync: false
