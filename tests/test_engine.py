@@ -1,3 +1,4 @@
+import math
 import unittest
 from ailene_iv.engine import Quote, analyze_pair, RiskGate, PaperBroker
 
@@ -11,10 +12,19 @@ class EngineTests(unittest.TestCase):
     def test_kill_switch(self):
         self.assertFalse(RiskGate(kill_switch=True).evaluate(10,100).approved)
     def test_daily_limit(self):
-        g=RiskGate(50,60,10,False); self.assertTrue(g.evaluate(40,20).approved)
-        g.record(40); self.assertFalse(g.evaluate(30,20).approved)
+        g=RiskGate(50,60,10,False); self.assertTrue(g.approve_and_record(40,20).approved)
+        self.assertFalse(g.approve_and_record(30,20).approved)
     def test_paper_fill_only(self):
         f=PaperBroker().submit(analyze_pair(self.a,self.b),20)
         self.assertEqual(f["execution"],"PAPER_ONLY")
+    def test_nonfinite_order_rejected(self):
+        g=RiskGate(kill_switch=False)
+        self.assertFalse(g.evaluate(math.nan,100).approved)
+        with self.assertRaises(ValueError): PaperBroker().submit(analyze_pair(self.a,self.b),math.inf)
+    def test_invalid_quote_rejected(self):
+        with self.assertRaises(ValueError): analyze_pair(Quote("A",float("nan"),100),self.b)
+    def test_paper_gate_operates_by_default(self):
+        g=RiskGate()
+        self.assertTrue(g.approve_and_record(25,40).approved)
 
 if __name__=="__main__": unittest.main()

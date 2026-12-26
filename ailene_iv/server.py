@@ -12,7 +12,7 @@ if MODE not in {"NORMAL", "ASHLYNN_NSIS"}: MODE = "NORMAL"
 GATE = RiskGate(float(os.getenv("AILENE_MAX_ORDER_USD","100")),
                 float(os.getenv("AILENE_MAX_DAILY_NOTIONAL_USD","500")),
                 float(os.getenv("AILENE_MIN_NET_EDGE_BPS","15")),
-                os.getenv("AILENE_KILL_SWITCH","true").lower() not in {"false","0","no"})
+                os.getenv("AILENE_KILL_SWITCH","false").lower() not in {"false","0","no"})
 BROKER = PaperBroker()
 QUOTES = (Quote("Venue A", 100.00, 100.10), Quote("Venue B", 100.55, 100.65))
 
@@ -41,12 +41,12 @@ class Handler(BaseHTTPRequestHandler):
         if urlparse(self.path).path != "/api/paper-order": return self.send_data(404,'{"error":"not found"}')
         try:
             n=int(self.headers.get("Content-Length","0"))
-            if n > 2048: return self.send_data(413,'{"error":"request too large"}')
+            if n <= 0 or n > 2048: return self.send_data(413,'{"error":"invalid request size"}')
             body=json.loads(self.rfile.read(n) or b"{}")
             amount=float(body.get("notional_usd",0)); opportunity=analyze_pair(*QUOTES)
-            decision=GATE.evaluate(amount,opportunity.net_edge_bps)
+            decision=GATE.approve_and_record(amount,opportunity.net_edge_bps)
             if not decision.approved: return self.send_data(403,json.dumps({"approved":False,"reason":decision.reason}))
-            fill=BROKER.submit(opportunity,amount); GATE.record(amount)
+            fill=BROKER.submit(opportunity,amount)
             return self.send_data(201,json.dumps({"approved":True,"fill":fill}))
         except (ValueError,TypeError,json.JSONDecodeError) as e:
             return self.send_data(400,json.dumps({"error":str(e)}))
