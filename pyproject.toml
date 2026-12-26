@@ -1,19 +1,12 @@
 [build-system]
 requires = ["setuptools>=68"]
 build-backend = "setuptools.build_meta"
-
 [project]
 name = "ailene-iv"
 version = "0.1.0"
-description = "Deterministic arbitrage workbench with paper-only execution"
 requires-python = ">=3.11"
-dependencies = []
-
-[project.optional-dependencies]
-dev = ["pytest>=8"]
-
+description = "Deterministic arbitrage workbench with paper-only execution"
 [tool.setuptools.packages.find]
 include = ["ailene_iv*"]
-
 [tool.setuptools.package-data]
 ailene_iv = ["static/*.html"]
